@@ -9,8 +9,13 @@ from tkinter import messagebox
 import tkinter
 import threading
 import os, sys, time
-import fdb
+import logging
+import config
+import db_wrapper
 from datetime import datetime
+
+# Basic logging configuration
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
 
 
 class MyTkApp(threading.Thread):
@@ -52,8 +57,10 @@ class MyTkApp(threading.Thread):
         
         load_RFID()
         if add_ATTENDANCE == 1:
-            if str(manual_ATTENDANCE[0]) == "": self.IDimg=tkinter.PhotoImage(file="")
-            else: self.IDimg=tkinter.PhotoImage(file=r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\\"+manual_ATTENDANCE[0]+".pbm")
+            if str(manual_ATTENDANCE[0]) == "":
+                self.IDimg=tkinter.PhotoImage(file="")
+            else:
+                self.IDimg=tkinter.PhotoImage(file=os.path.join(config.ASSETS_DIR, manual_ATTENDANCE[0]+".pbm"))
             self.label007.configure(image=self.IDimg)
             self.RFIDNAME.set(manual_ATTENDANCE[1])
             self.RFIDDATE.set(manual_ATTENDANCE[2])
@@ -66,8 +73,10 @@ class MyTkApp(threading.Thread):
             self.RFID.set("")
             
         else:
-            if str(manual_ATTENDANCE[0]) == "": self.IDimg=tkinter.PhotoImage(file="")
-            else: self.IDimg=tkinter.PhotoImage(file=r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\\"+manual_ATTENDANCE[0]+".pbm")
+            if str(manual_ATTENDANCE[0]) == "":
+                self.IDimg=tkinter.PhotoImage(file="")
+            else:
+                self.IDimg=tkinter.PhotoImage(file=os.path.join(config.ASSETS_DIR, manual_ATTENDANCE[0]+".pbm"))
             self.label007.configure(image=self.IDimg)
             self.RFIDNAME.set(manual_ATTENDANCE[1])
             self.RFIDDATE.set(manual_ATTENDANCE[2])
@@ -225,7 +234,7 @@ class MyTkApp(threading.Thread):
 
             else:                
                 if add_ATTENDANCE == 1:
-                    self.IDimg=tkinter.PhotoImage(file=r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\\"+self.RFID.get()+".pbm")
+                    self.IDimg=tkinter.PhotoImage(file=os.path.join(config.ASSETS_DIR, self.RFID.get()+".pbm"))
                     self.label007.configure(image=self.IDimg)
                     self.RFIDNAME.set(get_name)
                     self.RFIDDATE.set(str(time.strftime('%b %d, %Y')))
@@ -238,7 +247,7 @@ class MyTkApp(threading.Thread):
                     self.RFID.set("")
                     
                 else:
-                    self.IDimg=tkinter.PhotoImage(file=r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\\"+self.RFID.get()+".pbm")
+                    self.IDimg=tkinter.PhotoImage(file=os.path.join(config.ASSETS_DIR, self.RFID.get()+".pbm"))
                     self.label007.configure(image=self.IDimg)
                     self.RFIDNAME.set(get_name)
                     self.RFIDDATE.set(str(time.strftime('%b %d, %Y')))
@@ -266,7 +275,7 @@ class MyTkApp(threading.Thread):
                     self.ONSITETIME.set("")
                     self.RFID.set("")                    
                 else:
-                    self.IDimg=tkinter.PhotoImage(file=r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\\"+manual_ATTENDANCE[0]+".pbm")                
+                    self.IDimg=tkinter.PhotoImage(file=os.path.join(config.ASSETS_DIR, manual_ATTENDANCE[0]+".pbm"))                
                     self.RFIDNAME.set(manual_ATTENDANCE[1])
                     self.RFIDDATE.set(manual_ATTENDANCE[2])
                     self.RFIDTIME.set(str(manual_ATTENDANCE[4])+"\n(TIME OUT)")
@@ -292,7 +301,7 @@ class MyTkApp(threading.Thread):
                     self.ONSITETIME.set("")
                     self.RFID.set("")                    
                 else:
-                    self.IDimg=tkinter.PhotoImage(file=r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\\"+manual_ATTENDANCE[0]+".pbm")
+                    self.IDimg=tkinter.PhotoImage(file=os.path.join(config.ASSETS_DIR, manual_ATTENDANCE[0]+".pbm"))
                     self.RFIDNAME.set(manual_ATTENDANCE[1])
                     self.RFIDDATE.set(manual_ATTENDANCE[2])
                     self.RFIDTIME.set(str(manual_ATTENDANCE[3])+"\n(TIME IN)")
@@ -338,7 +347,7 @@ class MyTkApp(threading.Thread):
         self.A_TimeOut=""
         self.new_load=0
 
-        self.btnimg=tkinter.PhotoImage(file=r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\\btn.pbm")
+        self.btnimg=tkinter.PhotoImage(file=os.path.join(config.ASSETS_DIR, "btn.pbm"))
         
         self.label000=tkinter.Label(self.root, text="SMARTQ RFID SYSTEM", font="Arial 25 bold", bg="#00A36C", fg="#98FB98")
         self.label000.place(x=10, y=10, width=780, height=40)        
@@ -413,7 +422,7 @@ def get_RFID():
     global add_ATTENDANCE
 
     try:
-        con=fdb.connect(dsn=str(db), user=str(usr), password=str(psw), fb_library_name=str(lib2))
+        con = db_wrapper.connect()
         cur=con.cursor()
         
         cur.execute("select SURNAME, FIRSTNAME, RFID from EMPLOYEES where RFID='"+str(find_rfid)+"'")
@@ -517,8 +526,8 @@ def get_RFID():
                 con.commit()  
             con.commit()
         con.commit()
-    except:
-        """print("Not connected")"""
+    except Exception:
+        logging.exception("get_RFID failed")
            
 #Onsite Service
 def manual_RFID():
@@ -538,7 +547,7 @@ def manual_RFID():
 
     try:
         #print(find_rfid)
-        con=fdb.connect(dsn=str(db), user=str(usr), password=str(psw), fb_library_name=str(lib2))
+        con = db_wrapper.connect()
         cur=con.cursor()
         cur.execute("select SURNAME, FIRSTNAME, RFID from EMPLOYEES where (RFID='"+str(manual_ATTENDANCE[0])+"' or SURNAME='"+str(manual_ATTENDANCE[0]).upper()+"')")
         for row in cur:
@@ -576,8 +585,8 @@ def manual_RFID():
         con.commit()
         
         
-    except:
-        """print("Not connected")"""
+    except Exception:
+        logging.exception("manual_RFID failed")
 
 def search_RFID():
     global db
@@ -601,7 +610,7 @@ def search_RFID():
         info_message=""
         index_search=0
         
-        con=fdb.connect(dsn=str(db), user=str(usr), password=str(psw), fb_library_name=str(lib2))
+        con = db_wrapper.connect()
         cur=con.cursor()
         cur.execute("select NAME, LOGDATE, LOGTIME, REMARKS, (current_date-14), current_date from ATTENDANCE where (RFID='"+str(manual_ATTENDANCE[0])+\
                     "' or NAME like '%"+str(manual_ATTENDANCE[0]).upper()+"%') and (LOGDATE<=current_date and LOGDATE>=(current_date-14)) order by LOGDATE ASC")
@@ -619,8 +628,8 @@ def search_RFID():
        
         messagebox.showinfo("ATTENDANCE FROM "+str(date1)+" - "+str(date2),info_message)
         
-    except:
-        """print("Not connected")"""        
+    except Exception:
+        logging.exception("search_RFID failed")
 
 def update_RFIDNoLogout():
     global db
@@ -641,7 +650,7 @@ def update_RFIDNoLogout():
 
     try:
         #print(find_rfid)
-        con=fdb.connect(dsn=str(db), user=str(usr), password=str(psw), fb_library_name=str(lib2))
+        con = db_wrapper.connect()
         cur=con.cursor()
         cur.execute("select * from ATTENDANCE where LOGDATE=current_date")            
         for row in cur:
@@ -661,8 +670,8 @@ def update_RFIDNoLogout():
                     
                   
         con.commit()
-    except:
-        """print("Not connected")"""
+    except Exception:
+        logging.exception("update_RFIDNoLogout failed")
 
 def load_RFID():
     global db
@@ -683,7 +692,7 @@ def load_RFID():
 
     try:
         #print(find_rfid)
-        con=fdb.connect(dsn=str(db), user=str(usr), password=str(psw), fb_library_name=str(lib2))
+        con = db_wrapper.connect()
         cur=con.cursor()
         #cur.execute("select NAME,LOGDATE,LOGTIME,RFID from ATTENDANCE where (IN_OUT NOT IN (5,7,8,9)) and LOGDATE=current_date and TRACKID="+\
         #            "(select MAX(TRACKID) from ATTENDANCE where (IN_OUT NOT IN (5,7,8,9)) and LOGDATE=current_date)")
@@ -712,8 +721,8 @@ def load_RFID():
         #print(manual_ATTENDANCE)
         
         
-    except:
-        """print("Not connected")"""
+    except Exception:
+        logging.exception("load_RFID failed")
       
 def absent_RFID():
     global db
@@ -735,7 +744,7 @@ def absent_RFID():
 
     try:
         #print(find_rfid)
-        con=fdb.connect(dsn=str(db), user=str(usr), password=str(psw), fb_library_name=str(lib2))
+        con = db_wrapper.connect()
         cur=con.cursor()
 
         #print(index_search)
@@ -764,8 +773,8 @@ def absent_RFID():
         con.commit()
         
         
-    except:
-        """print("Not connected")"""
+    except Exception:
+        logging.exception("absent_RFID failed")
 
 def main():
     global Window
@@ -790,18 +799,11 @@ def main():
     global index_search
 
     #db="192.168.1.191:C:\RFID\WINRFID001.FDB"
-    try:
-        # Use raw string to avoid \R warnings
-        db = r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\WINRFID001.FDB"
-    except:
-        # Use raw string to avoid \R warnings
-        db = r"C:\Users\SMARTQ\Downloads\trylng\winrfid08\WINRFID001.FDB"
-    usr="SYSDBA"
-    psw="masterkey"
-    try:
-        lib2=r"C:\smartq\Firebird-5.0.3.1683-0-windows-x64\fbclient.dll"
-    except:
-        lib2=r"C:\smartq\Firebird-5.0.3.1683-0-windows-x64\fbclient.dll"
+    # Use configuration from config.py (can be overridden via environment variables)
+    db = config.DB
+    usr = config.DB_USER
+    psw = config.DB_PASSWORD
+    lib2 = config.FBCLIENT
     find_rfid=""
     get_name=""
     get_date=""
